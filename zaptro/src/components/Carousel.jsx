@@ -94,7 +94,7 @@ const Carousel = () => {
                       height={400}
                       // First slide is the likely LCP element; the rest load
                       // at low priority so they're ready before they slide in.
-                      fetchpriority={i === 0 ? "high" : "low"}
+                      fetchPriority={i === 0 ? "high" : "low"}
                       decoding={i === 0 ? "sync" : "async"}
                       className="h-[180px] w-[180px] sm:h-[240px] sm:w-[240px] md:h-[400px] md:w-[400px] object-contain hover:scale-105 transition-transform duration-300 shadow-xl shadow-green-400/40"
                     />

@@ -4,15 +4,19 @@ const SIZE_CLASSES = {
   lg: "w-16 h-16 border-[5px]",
 };
 
-// Pure-CSS spinner. Replaces the 59 KB Loading4.webm video that was used as a
-// loading indicator on the product pages.
-const Loader = ({ size = "md", fullscreen = false }) => {
+// Pure-CSS spinner. `delay` keeps it invisible for the first 300 ms, so fast
+// loads (cached route chunks, quick fetches) never flash a spinner at all.
+const Loader = ({ size = "md", fullscreen = false, delay = false, className = "" }) => {
   const containerClasses = fullscreen
     ? "fixed inset-0 flex flex-col items-center justify-center gap-4 bg-black/30 z-50"
     : "flex flex-col items-center justify-center gap-4";
 
   return (
-    <div className={containerClasses} role="status" aria-live="polite">
+    <div
+      className={`${containerClasses} ${delay ? "loader-delayed" : ""} ${className}`}
+      role="status"
+      aria-live="polite"
+    >
       <div
         className={`border-white/20 border-t-green-500 rounded-full animate-spin ${SIZE_CLASSES[size]}`}
       />

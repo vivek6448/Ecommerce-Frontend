@@ -33,19 +33,11 @@ function schedulePreload() {
 }
 
 const LOCATION_CACHE_KEY = "zaptro_location";
-const PRELOADER_SEEN_KEY = "zaptro_preloader_seen";
-
-function readSession(key) {
-  try {
-    return sessionStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
 
 const App = () => {
-  // The intro animation plays once per browser session, not on every reload.
-  const [loaded, setLoaded] = useState(() => readSession(PRELOADER_SEEN_KEY) === "1");
+  // The intro preloader plays on every full page load (it still skips itself
+  // for users with "reduce motion" enabled — see Preloader.jsx).
+  const [loaded, setLoaded] = useState(false);
   const [location, setLocation] = useState(() => {
     try {
       const cached = localStorage.getItem(LOCATION_CACHE_KEY);
@@ -55,14 +47,7 @@ const App = () => {
     }
   });
 
-  const handlePreloaderDone = useCallback(() => {
-    setLoaded(true);
-    try {
-      sessionStorage.setItem(PRELOADER_SEEN_KEY, "1");
-    } catch {
-      // storage unavailable (private mode) — preloader will just show again
-    }
-  }, []);
+  const handlePreloaderDone = useCallback(() => setLoaded(true), []);
 
   useEffect(() => schedulePreload(), []);
 
@@ -96,7 +81,9 @@ const App = () => {
         <Navbar location={location} onDetectLocation={getLocation} />
         <DarkGradientBg>
           <main className="pt-16 sm:pt-[72px]">
-            <Suspense fallback={<Loader fullscreen />}>
+            {/* Inline + delayed, not a fullscreen overlay: a second full-page
+                loading screen right after the Preloader read as "loading twice". */}
+            <Suspense fallback={<Loader delay className="min-h-[60vh]" />}>
               <Routes>
                 <Route path={ROUTES.HOME} element={<Home />} />
                 <Route path={ROUTES.PRODUCTS} element={<Products />} />

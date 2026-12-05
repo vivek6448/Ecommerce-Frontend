@@ -54,45 +54,53 @@ export default function Preloader({ onDone }) {
       });
     }
 
-    function finish() {
-      if (cancelled) return;
-      gsap.to(count, {
-        value: 100,
-        duration: 0.6,
-        ease: "power2.out",
+    let ramp = null;
+    let finishTween = null;
+    let holdTimer = 0;
+
+    function countTo(value, duration, ease, onComplete) {
+      // overwrite: true kills any other tween still driving `count`, so two
+      // tweens can never fight over the number (it used to reach 100 and then
+      // get dragged back into the 80s by the unfinished ramp — the counter
+      // visibly "loaded twice").
+      return gsap.to(count, {
+        value,
+        duration,
+        ease,
+        overwrite: true,
         onUpdate: () => setDisplay(Math.round(count.value)),
-        onComplete: () => {
-          if (cancelled) return;
-          window.setTimeout(() => {
-            if (cancelled) return;
-            fadeOutAndUnmount();
-          }, 300);
-        },
+        onComplete,
       });
     }
 
-    // Ties the visual count to real page-load state: ramp toward (but not
-    // to) 100 while waiting on `load`, then snap the rest of the way once
-    // the page is actually ready — never a fixed timer disconnected from reality.
-    const alreadyReady = document.readyState === "complete";
-    const ramp = gsap.to(count, {
-      value: alreadyReady ? 96 : 90,
-      duration: alreadyReady ? 0.8 : 4.2,
-      ease: "expo.out",
-      onUpdate: () => setDisplay(Math.round(count.value)),
-      onComplete: () => {
-        if (alreadyReady) finish();
-      },
-    });
+    function finish(duration = 0.5) {
+      if (cancelled) return;
+      ramp?.kill();
+      finishTween = countTo(100, duration, "power2.out", () => {
+        if (cancelled) return;
+        holdTimer = window.setTimeout(fadeOutAndUnmount, 300);
+      });
+    }
 
-    if (!alreadyReady) {
-      window.addEventListener("load", finish, { once: true });
+    // Page already loaded (the usual case: `load` fires before React mounts)
+    // → one continuous 0→100 count. Otherwise ramp toward 90 while waiting on
+    // `load`, then complete from wherever the count is.
+    const alreadyReady = document.readyState === "complete";
+    const onLoad = () => finish();
+
+    if (alreadyReady) {
+      finish(1.2);
+    } else {
+      ramp = countTo(90, 4.2, "expo.out");
+      window.addEventListener("load", onLoad, { once: true });
     }
 
     return () => {
       cancelled = true;
-      ramp.kill();
-      window.removeEventListener("load", finish);
+      ramp?.kill();
+      finishTween?.kill();
+      window.clearTimeout(holdTimer);
+      window.removeEventListener("load", onLoad);
     };
   }, [skip]);
 

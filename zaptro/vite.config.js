@@ -42,6 +42,14 @@ export default defineConfig(({ mode }) => ({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          // Rollup's shared CommonJS interop helpers (virtual "\0commonjsHelpers")
+          // must live in the base vendor chunk. Left unassigned, Rollup put them
+          // in vendor-clerk, so vendor-react imported vendor-clerk while
+          // vendor-clerk imported vendor-react: a circular import that crashed
+          // the app at startup (black screen) in production builds.
+          if (id === "\0commonjsHelpers.js") {
+            return "vendor-react";
+          }
           for (const [name, pattern] of VENDOR_CHUNKS) {
             if (pattern.test(id)) return name;
           }
