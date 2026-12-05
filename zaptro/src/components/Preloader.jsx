@@ -44,7 +44,7 @@ export default function Preloader({ onDone }) {
       if (cancelled) return;
       gsap.to(overlayRef.current, {
         opacity: 0,
-        duration: 0.5,
+        duration: 0.35,
         ease: "power1.inOut",
         onComplete: () => {
           if (cancelled) return;
@@ -58,7 +58,7 @@ export default function Preloader({ onDone }) {
       if (cancelled) return;
       gsap.to(count, {
         value: 100,
-        duration: 1,
+        duration: 0.6,
         ease: "power2.out",
         onUpdate: () => setDisplay(Math.round(count.value)),
         onComplete: () => {
@@ -66,7 +66,7 @@ export default function Preloader({ onDone }) {
           window.setTimeout(() => {
             if (cancelled) return;
             fadeOutAndUnmount();
-          }, 900);
+          }, 300);
         },
       });
     }
@@ -77,7 +77,7 @@ export default function Preloader({ onDone }) {
     const alreadyReady = document.readyState === "complete";
     const ramp = gsap.to(count, {
       value: alreadyReady ? 96 : 90,
-      duration: alreadyReady ? 1.2 : 4.2,
+      duration: alreadyReady ? 0.8 : 4.2,
       ease: "expo.out",
       onUpdate: () => setDisplay(Math.round(count.value)),
       onComplete: () => {

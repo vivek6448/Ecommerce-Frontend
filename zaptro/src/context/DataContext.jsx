@@ -1,19 +1,21 @@
 import { useCallback, useMemo, useState } from "react";
-import axios from "axios";
+import { api } from "../lib/api";
 import { DataContext } from "./useData";
 
 export const DataProvider = ({ children }) => {
   const [data, setData] = useState();
 
+  // Stable for the provider's lifetime. api.allProducts() caches its promise,
+  // so concurrent callers (Carousel + Products, StrictMode double effects)
+  // share one request instead of each firing their own.
   const fetchAllProducts = useCallback(async () => {
-    if (data) return;
     try {
-      const response = await axios.get("https://dummyjson.com/products?limit=150");
-      setData(response.data.products);
+      const products = await api.allProducts();
+      setData((prev) => prev ?? products);
     } catch (error) {
       console.error("Failed to fetch products:", error);
     }
-  }, [data]);
+  }, []);
 
   const categoryOnlyData = useMemo(() => {
     const values = data?.map((item) => item.category) ?? [];

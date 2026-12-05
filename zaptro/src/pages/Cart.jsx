@@ -32,7 +32,7 @@ const Cart = ({ location, getLocation }) => {
             {cartItems.map((item) => (
               <div
                 key={item.id}
-                className="bg-white/10 backdrop-blur border border-white/10 p-3 rounded-md flex flex-col sm:flex-row items-center justify-between gap-3"
+                className="bg-neutral-900/80 border border-white/10 p-3 rounded-md flex flex-col sm:flex-row items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 w-full">
                   <img

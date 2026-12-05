@@ -5,8 +5,13 @@ const Catagory = () => {
   const { categoryOnlyData } = useData();
   const navigate = useNavigate();
 
+  // "All" isn't a real category on the API — /category/all returned nothing.
   const handleClick = (category) =>
-    navigate(`/category/${category.toLowerCase().replace(/\s+/g, "-")}`);
+    navigate(
+      category === "All"
+        ? "/products"
+        : `/category/${category.toLowerCase().replace(/\s+/g, "-")}`
+    );
 
   const renderButtons = (prefix) =>
     categoryOnlyData?.map((category) => (

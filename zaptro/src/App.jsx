@@ -1,6 +1,5 @@
 import { Route, Routes, BrowserRouter } from "react-router-dom";
-import { useEffect, useState, lazy, Suspense } from "react";
-import axios from "axios";
+import { useCallback, useEffect, useState, lazy, Suspense } from "react";
 import { ToastContainer } from "react-toastify";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
@@ -10,20 +9,43 @@ import ErrorBoundary from "./components/common/ErrorBoundary";
 import Loader from "./components/common/Loader/Loader";
 import Preloader from "./components/Preloader";
 import { ROUTES } from "./routes/routeConfig";
+import { pageLoaders, preloadPages } from "./routes/pageLoaders";
+import { api } from "./lib/api";
 
-const Home = lazy(() => import("./pages/Home"));
-const Products = lazy(() => import("./pages/Products"));
-const About = lazy(() => import("./pages/About"));
-const Contact = lazy(() => import("./pages/Contact"));
-const Cart = lazy(() => import("./pages/Cart"));
-const SingleProduct = lazy(() => import("./pages/SingleProduct"));
-const CategoryProduct = lazy(() => import("./pages/CategoryProduct"));
-const NotFound = lazy(() => import("./components/common/NotFound"));
+const Home = lazy(pageLoaders.home);
+const Products = lazy(pageLoaders.products);
+const About = lazy(pageLoaders.about);
+const Contact = lazy(pageLoaders.contact);
+const Cart = lazy(pageLoaders.cart);
+const SingleProduct = lazy(pageLoaders.singleProduct);
+const CategoryProduct = lazy(pageLoaders.categoryProduct);
+const NotFound = lazy(pageLoaders.notFound);
+
+// Once the first page is up and the main thread is idle, fetch the other
+// route chunks so later navigations render without a loading spinner.
+function schedulePreload() {
+  if ("requestIdleCallback" in window) {
+    const id = window.requestIdleCallback(preloadPages, { timeout: 4000 });
+    return () => window.cancelIdleCallback(id);
+  }
+  const id = window.setTimeout(preloadPages, 2000);
+  return () => window.clearTimeout(id);
+}
 
 const LOCATION_CACHE_KEY = "zaptro_location";
+const PRELOADER_SEEN_KEY = "zaptro_preloader_seen";
+
+function readSession(key) {
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
 
 const App = () => {
-  const [loaded, setLoaded] = useState(false);
+  // The intro animation plays once per browser session, not on every reload.
+  const [loaded, setLoaded] = useState(() => readSession(PRELOADER_SEEN_KEY) === "1");
   const [location, setLocation] = useState(() => {
     try {
       const cached = localStorage.getItem(LOCATION_CACHE_KEY);
@@ -33,36 +55,45 @@ const App = () => {
     }
   });
 
-  const getLocation = () => {
+  const handlePreloaderDone = useCallback(() => {
+    setLoaded(true);
+    try {
+      sessionStorage.setItem(PRELOADER_SEEN_KEY, "1");
+    } catch {
+      // storage unavailable (private mode) — preloader will just show again
+    }
+  }, []);
+
+  useEffect(() => schedulePreload(), []);
+
+  // Geolocation is only requested on an explicit user action (navbar location
+  // pill or the cart's "Detect Location" button) — never on page load, which
+  // browsers and Lighthouse flag as a bad practice.
+  const getLocation = useCallback(() => {
     if (!navigator.geolocation) return;
 
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         try {
           const { latitude, longitude } = position.coords;
-          const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`;
-          const res = await axios.get(url);
-          setLocation(res.data);
-          localStorage.setItem(LOCATION_CACHE_KEY, JSON.stringify(res.data));
+          const data = await api.reverseGeocode(latitude, longitude);
+          setLocation(data);
+          localStorage.setItem(LOCATION_CACHE_KEY, JSON.stringify(data));
         } catch {
-          // geolocation fetch failed silently
+          // reverse-geocode failed silently
         }
       },
       () => {
-        // permission denied — location stays null
+        // permission denied — location stays as it was
       }
     );
-  };
-
-  useEffect(() => {
-    if (!localStorage.getItem(LOCATION_CACHE_KEY)) getLocation();
   }, []);
 
   return (
     <ErrorBoundary>
-      {!loaded && <Preloader onDone={() => setLoaded(true)} />}
+      {!loaded && <Preloader onDone={handlePreloaderDone} />}
       <BrowserRouter>
-        <Navbar location={location} />
+        <Navbar location={location} onDetectLocation={getLocation} />
         <DarkGradientBg>
           <main className="pt-16 sm:pt-[72px]">
             <Suspense fallback={<Loader fullscreen />}>

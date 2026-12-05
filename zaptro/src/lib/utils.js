@@ -1,6 +1,8 @@
 import { clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
 
+// Plain class joiner. tailwind-merge (~8 KB gz) was dropped: nothing in the
+// app passes conflicting Tailwind classes that would need merging. If that
+// changes, wrap this in twMerge() again.
 export function cn(...inputs) {
-  return twMerge(clsx(inputs));
+  return clsx(inputs);
 }

@@ -1,52 +1,41 @@
-import axios from "axios";
 import { useNavigate, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
-import Loading from "../assets/Loading4.webm";
 import { FaChevronLeft } from "react-icons/fa";
 import ProductListView from "../components/ProductListView";
+import Loader from "../components/common/Loader/Loader";
+import { api } from "../lib/api";
 
 export default function CategoryProduct() {
-  const [searchData, setSearchData] = useState([]);
-  const [loading, setLoading] = useState(true);
   const { category } = useParams();
   const navigate = useNavigate();
+  // Results are keyed by category, so "loading" is derived (result belongs to
+  // a different category) instead of being reset with setState in the effect.
+  const [result, setResult] = useState({ category: null, products: [] });
 
   useEffect(() => {
-    const controller = new AbortController();
-    // Intentional: re-show the loading state whenever `category` changes,
-    // not just on mount — this is the documented "reset state on prop
-    // change" case, not an accidental extra render.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLoading(true);
-    const fetchCategory = async () => {
-      try {
-        const res = await axios.get(
-          `https://dummyjson.com/products/category/${encodeURIComponent(category)}`,
-          { signal: controller.signal }
-        );
-        setSearchData(res.data.products);
-        setLoading(false);
-      } catch (err) {
-        if (axios.isCancel(err)) return;
-        setSearchData([]);
-        setLoading(false);
-      }
-    };
-    fetchCategory();
+    let active = true;
+
+    api
+      .productsByCategory(category)
+      .then((products) => active && setResult({ category, products }))
+      .catch(() => active && setResult({ category, products: [] }));
+
     window.scrollTo(0, 0);
 
-    return () => controller.abort();
+    return () => {
+      active = false;
+    };
   }, [category]);
 
-  if (loading) {
+  if (result.category !== category) {
     return (
       <div className="flex items-center justify-center h-[300px] sm:h-[400px]">
-        <video muted autoPlay loop>
-          <source src={Loading} type="video/webm" />
-        </video>
+        <Loader />
       </div>
     );
   }
+
+  const searchData = result.products;
 
   return (
     <div>

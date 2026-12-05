@@ -7,7 +7,7 @@ export default function ProductListView({ product }) {
   const { addToCart } = useCart();
 
   return (
-    <div className="bg-white/10 backdrop-blur border border-white/10 rounded-md p-2 sm:p-3">
+    <div className="bg-neutral-900/80 border border-white/10 rounded-md p-2 sm:p-3">
       <div className="flex flex-col sm:flex-row gap-4 sm:gap-7 items-start sm:items-center">
         {/* IMAGE */}
         <img

@@ -7,7 +7,7 @@ const ProductCard = ({ product }) => {
   const { addToCart } = useCart();
 
   return (
-    <div className="bg-white/10 backdrop-blur border border-white/10 rounded-xl sm:rounded-2xl cursor-pointer transition-all hover:scale-[1.03] hover:bg-white/15 p-2 sm:p-3 h-full flex flex-col">
+    <div className="bg-neutral-900/80 border border-white/10 rounded-xl sm:rounded-2xl cursor-pointer transition-[transform,background-color] hover:scale-[1.03] hover:bg-neutral-800/80 p-2 sm:p-3 h-full flex flex-col">
       <div
         className="rounded-lg overflow-hidden"
         onClick={() => navigate(`/products/${product.id}`)}

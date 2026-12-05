@@ -282,10 +282,10 @@
   position: relative;
   color: #f5f5f5;
   font-weight: 600;
-  font-size: 3.5rem;
+  font-size: 2rem;
   cursor: pointer;
-  line-height: 1;
-  letter-spacing: -2px;
+  line-height: 1.1;
+  letter-spacing: -0.5px;
   text-transform: uppercase;
   transition:
     background 0.25s,
@@ -302,7 +302,7 @@ button.sm-panel-item {
   font: inherit;
   text-align: left;
   text-transform: uppercase;
-  letter-spacing: -2px;
+  letter-spacing: -0.5px;
 }
 
 .staggered-menu-panel .sm-socials-list .sm-socials-link {
@@ -341,9 +341,9 @@ button.sm-panel-item {
   counter-increment: smItem;
   content: counter(smItem, decimal-leading-zero);
   position: absolute;
-  top: 0.1em;
-  right: 2.8em;
-  font-size: 18px;
+  top: 0.15em;
+  right: 0.4em;
+  font-size: 12px;
   font-weight: 400;
   color: var(--sm-accent, #5227ff);
   letter-spacing: 0;
@@ -368,4 +368,7 @@ button.sm-panel-item {
     right: 0;
   }
 
+  .sm-panel-item {
+    font-size: 1.6rem;
+  }
 }

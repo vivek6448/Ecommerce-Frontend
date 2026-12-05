@@ -1,11 +1,13 @@
 import { useData } from "../context/useData";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import FilterSection from "../components/FilterSection";
-import Loading from "../assets/Loading4.webm";
 import ProductCard from "../components/ProductCard";
 import Pagination from "../components/Pagination";
-import Lottie from "lottie-react";
-import notfound from "../assets/notfound.json";
+import Loader from "../components/common/Loader/Loader";
+
+const NoResults = lazy(() => import("../components/NoResults"));
+
+const PAGE_SIZE = 8;
 
 const Products = () => {
   const { data, fetchAllProducts } = useData();
@@ -18,6 +20,18 @@ const Products = () => {
 
   const [showFilters, setShowFilters] = useState(false);
 
+  // Every filter change returns to page 1 — otherwise a search made while on
+  // page 5 can leave you looking at an empty page despite having matches.
+  const handleSearchChange = (value) => {
+    setSearch(value);
+    setPage(1);
+  };
+
+  const handlePriceRangeChange = (range) => {
+    setPriceRange(range);
+    setPage(1);
+  };
+
   const handlecategoryChange = (e) => {
     setCategory(e.target.value);
     setPage(1);
@@ -28,35 +42,42 @@ const Products = () => {
     setPage(1);
   };
 
-  const pageHandler = (selectedPage) => {
-    setPage(selectedPage);
-  };
+  const filteredData = useMemo(() => {
+    const query = search.toLowerCase();
+    const categoryLc = String(category).toLowerCase();
+    const brandLc = String(brand).toLowerCase();
 
-  const filteredData = useMemo(
-    () =>
-      data?.filter(
-        (item) =>
-          String(item.title).toLowerCase().includes(search.toLowerCase()) &&
-          (category === "All" ||
-            String(item.category).toLowerCase() === String(category).toLowerCase()) &&
-          (brand === "All" ||
-            String(item.brand).toLowerCase() === String(brand).toLowerCase()) &&
-          item.price >= priceRange[0] &&
-          item.price <= priceRange[1]
-      ),
-    [data, search, category, brand, priceRange]
-  );
+    return data?.filter(
+      (item) =>
+        String(item.title).toLowerCase().includes(query) &&
+        (category === "All" || String(item.category).toLowerCase() === categoryLc) &&
+        (brand === "All" || String(item.brand).toLowerCase() === brandLc) &&
+        item.price >= priceRange[0] &&
+        item.price <= priceRange[1]
+    );
+  }, [data, search, category, brand, priceRange]);
 
-  const dynamicPage = Math.ceil((filteredData?.length ?? 0) / 8);
+  const dynamicPage = Math.ceil((filteredData?.length ?? 0) / PAGE_SIZE);
 
   useEffect(() => {
     fetchAllProducts();
     window.scrollTo(0, 0);
   }, [fetchAllProducts]);
 
+  const filterProps = {
+    search,
+    setSearch: handleSearchChange,
+    category,
+    handlecategoryChange,
+    brand,
+    handleBrandChange,
+    priceRange,
+    setPriceRange: handlePriceRangeChange,
+  };
+
   return (
     <div>
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 pt-4 sm:pt-6 pb-10 font-[Open_Sans]">
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 pt-4 sm:pt-6 pb-10">
         {data?.length > 0 ? (
           <div className="flex flex-col md:flex-row gap-5 md:gap-8 relative">
 
@@ -72,16 +93,7 @@ const Products = () => {
 
             {/* DESKTOP FILTER SIDEBAR */}
             <div className="hidden md:block">
-              <FilterSection
-                search={search}
-                setSearch={setSearch}
-                category={category}
-                handlecategoryChange={handlecategoryChange}
-                brand={brand}
-                handleBrandChange={handleBrandChange}
-                priceRange={priceRange}
-                setPriceRange={setPriceRange}
-              />
+              <FilterSection {...filterProps} />
             </div>
 
             {/* MOBILE FILTER DRAWER */}
@@ -100,14 +112,7 @@ const Products = () => {
                   </div>
 
                   <FilterSection
-                    search={search}
-                    setSearch={setSearch}
-                    category={category}
-                    handlecategoryChange={handlecategoryChange}
-                    brand={brand}
-                    handleBrandChange={handleBrandChange}
-                    priceRange={priceRange}
-                    setPriceRange={setPriceRange}
+                    {...filterProps}
                     closeMobileFilters={() => setShowFilters(false)}
                   />
                 </div>
@@ -119,32 +124,30 @@ const Products = () => {
               <div className="flex flex-col items-center w-full">
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 mt-4 sm:mt-10 w-full">
                   {filteredData
-                    ?.slice(page * 8 - 8, page * 8)
+                    .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
                     .map((product) => (
                       <ProductCard key={product.id} product={product} />
                     ))}
                 </div>
 
                 <Pagination
-                  pageHandler={pageHandler}
+                  pageHandler={setPage}
                   page={page}
                   dynamicPage={dynamicPage}
                 />
               </div>
             ) : (
-              <div className="flex justify-center items-center w-full min-h-[300px] sm:min-h-[500px]">
-                <Lottie
-                  animationData={notfound}
-                  className="w-64 h-64 sm:w-96 sm:h-96"
-                />
+              <div className="flex flex-col justify-center items-center w-full min-h-[300px] sm:min-h-[500px]">
+                <Suspense fallback={<Loader />}>
+                  <NoResults />
+                </Suspense>
+                <p className="text-gray-400 mt-2">No products match your filters.</p>
               </div>
             )}
           </div>
         ) : (
           <div className="flex justify-center items-center h-[60vh]">
-            <video muted autoPlay loop className="w-40 sm:w-56">
-              <source src={Loading} type="video/webm" />
-            </video>
+            <Loader />
           </div>
         )}
       </div>

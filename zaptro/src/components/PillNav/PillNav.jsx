@@ -82,7 +82,15 @@ const PillNav = ({
 
     layout();
 
-    const onResize = () => layout();
+    // Resize fires many times per second; coalesce to one layout per frame.
+    let resizeFrame = 0;
+    const onResize = () => {
+      if (resizeFrame) return;
+      resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = 0;
+        layout();
+      });
+    };
     window.addEventListener('resize', onResize);
 
     if (document.fonts?.ready) {
@@ -117,7 +125,10 @@ const PillNav = ({
       }
     }
 
-    return () => window.removeEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      cancelAnimationFrame(resizeFrame);
+    };
   }, [items, ease, initialLoadAnimation]);
 
   const handleEnter = i => {

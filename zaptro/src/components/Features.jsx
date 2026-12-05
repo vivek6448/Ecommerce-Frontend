@@ -17,7 +17,7 @@ const Features = () => {
             return (
               <div
                 key={index}
-                className="flex flex-col sm:flex-row items-center sm:items-start justify-center sm:justify-start text-center sm:text-left bg-white/10 backdrop-blur border border-white/10 rounded-xl p-4 sm:p-5 shadow-sm hover:bg-white/15 transition-colors duration-200"
+                className="flex flex-col sm:flex-row items-center sm:items-start justify-center sm:justify-start text-center sm:text-left bg-neutral-900/80 border border-white/10 rounded-xl p-4 sm:p-5 shadow-sm hover:bg-neutral-800/80 transition-colors duration-200"
               >
                 <feature.icon className="flex-shrink-0 h-9 w-9 sm:h-10 sm:w-10 text-green-400" aria-hidden="true" />
                 <div className="mt-2 sm:mt-0 sm:ml-4">
